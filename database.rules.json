@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": true,
+    "people": {
+      "$id": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['n']) && newData.child('n').isString() && newData.child('n').val().length > 0 && newData.child('n').val().length <= 30"
+      }
+    },
+    "busy": {
+      "$date": {
+        ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+        "$id": {
+          ".write": true,
+          ".validate": "root.child('people/' + $id).exists() && newData.child('s').isString() && (newData.child('s').val() === 'no' || newData.child('s').val() === 'maybe') && (!newData.child('w').exists() || (newData.child('w').isString() && newData.child('w').val().length <= 80))"
+        }
+      }
+    }
+  }
+}
