@@ -86,6 +86,11 @@ select,input[type=text]{width:100%;height:46px;border-radius:12px;border:1px sol
 .chip.warn{background:var(--r);color:#fff;border-color:var(--r)}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
 #note{font-size:14px;min-height:20px;margin:0}
+#gate{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:16px}
+#gate[hidden]{display:none}
+#gate form{width:min(100%,380px)}
+#gate h2{margin:0 0 6px;font-size:26px}
+#gerr{color:var(--r);min-height:20px}
 </style>
 <aside>
 <div class="box">
@@ -123,10 +128,16 @@ select,input[type=text]{width:100%;height:46px;border-radius:12px;border:1px sol
 </aside>
 </main>
 
-<!-- 1) Встав сюди свій конфіг Firebase (див. README) -->
+<div id="gate" hidden><form class="box" id="gform">
+<h2>When DnD</h2>
+<label for="code">Код компанії</label>
+<div class="row"><input type="text" id="code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="gbtn">Увійти</button></div>
+<p class="hint" id="gerr" role="status"></p>
+</form></div>
+
 <script>
 const FIREBASE_CONFIG={
-  apiKey:"AIzaSyA88xJx9wf1auK79tBdOXw7J-uJvw96KG8",
+  apiKey:"AIzaSyA88xJx9wf1auK79tBdOXw7J-uJvw96KG8", // так треба
   authDomain:"when-dnd.firebaseapp.com",
   databaseURL:"https://when-dnd-default-rtdb.europe-west1.firebasedatabase.app",
   projectId:"when-dnd",
@@ -138,7 +149,6 @@ const FIREBASE_CONFIG={
 <script>
 {
 const $=s=>document.querySelector(s);
-/* дані: people/{id}={n:"Імʼя"}, busy/{дата}/{id}={s:"no"|"maybe",w:"причина"} */
 let P={},B={};
 const MON=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
 const MONG=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
@@ -153,7 +163,9 @@ let sel=key(today);
 const h=location.hash.match(/^#d-(\d{4}-\d{2}-\d{2})$/);if(h)sel=h[1];
 let view=parse(sel);view.setDate(1);
 let me=null;try{me=localStorage.getItem('fcal-me-id')}catch(e){}
-let armed=null,meS='free',qS='no',db=null;
+let room=null;try{room=localStorage.getItem('wdnd-room')}catch(e){}
+let armed=null,meS='free',qS='no',db=null,sub=null;
+const ref=p=>db.ref('rooms/'+room+(p?'/'+p:''));
 
 const ids=()=>Object.keys(P).sort((a,b)=>P[a].n.localeCompare(P[b].n,'uk'));
 const nm=id=>P[id]?P[id].n:'';
@@ -201,7 +213,7 @@ function drawAll(){if(me&&!P[me])me=null;drawCal();drawDay();drawPeople()}
 const fail=e=>note('Не вдалося зберегти: '+(e&&e.message||e));
 function setMark(k,s,w){
   if(!db){note('Немає звʼязку з базою.');return}
-  const r=db.ref('busy/'+k+'/'+me);
+  const r=ref('busy/'+k+'/'+me);
   (s==='free'?r.remove():r.set({s,w:(w||'').trim().slice(0,80)})).then(()=>note('Збережено')).catch(fail);
 }
 
@@ -228,7 +240,7 @@ $('#why').addEventListener('keydown',e=>{if(e.key==='Enter')$('#saveb').click()}
 $('#addb').onclick=()=>{
   const n=$('#newp').value.trim().slice(0,30);if(!n||!db)return;
   if(ids().some(id=>nm(id).toLowerCase()===n.toLowerCase())){note('Таке імʼя вже є.');return}
-  db.ref('people').push({n}).then(()=>{$('#newp').value='';note('Додано')}).catch(fail);
+  ref('people').push({n}).then(()=>{$('#newp').value='';note('Додано')}).catch(fail);
 };
 $('#newp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addb').click()});
 $('#chips').addEventListener('click',e=>{
@@ -236,7 +248,7 @@ $('#chips').addEventListener('click',e=>{
   if(armed!==id){armed=id;drawPeople();return}
   armed=null;const up={['people/'+id]:null};
   for(const k of Object.keys(B))if(B[k][id])up['busy/'+k+'/'+id]=null;
-  db.ref().update(up).then(()=>note('Прибрано')).catch(fail);
+  ref().update(up).then(()=>note('Прибрано')).catch(fail);
 });
 document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key==='ArrowLeft')$('#prev').click();if(e.key==='ArrowRight')$('#next').click()});
 
@@ -248,9 +260,31 @@ try{
   if(FIREBASE_CONFIG.apiKey.startsWith('ВСТАВ'))throw new Error('не вставлено конфіг Firebase');
   firebase.initializeApp(FIREBASE_CONFIG);
   db=firebase.database();
-  note('Завантажую…');
-  db.ref().on('value',snap=>{const v=snap.val()||{};P=v.people||{};B=v.busy||{};drawAll();if($('#note').textContent==='Завантажую…')note('')},e=>note('Немає доступу до бази: '+e.message));
+  room?connect():gate('');
 }catch(e){note('Календар не підключений до бази: '+e.message+'. Дивись README.')}
+
+function gate(msg){$('#gerr').textContent=msg;$('#gbtn').disabled=false;$('#gate').hidden=false;$('#code').focus()}
+function connect(){
+  if(sub)sub.off();
+  note('Завантажую…');
+  sub=ref();
+  sub.on('value',snap=>{
+    try{localStorage.setItem('wdnd-room',room)}catch(e){}
+    $('#gate').hidden=true;
+    const v=snap.val()||{};P=v.people||{};B=v.busy||{};drawAll();if($('#note').textContent==='Завантажую…')note('');
+  },e=>{
+    sub=null;room=null;P={};B={};drawAll();note('');
+    try{localStorage.removeItem('wdnd-room')}catch(_){}
+    gate(/permission/i.test(e.code||e.message)?'Невірний код.':'Немає доступу до бази: '+e.message);
+  });
+}
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+$('#gform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const c=$('#code').value.trim().toLowerCase();if(!c||!db)return;
+  $('#gbtn').disabled=true;$('#gerr').textContent='Перевіряю…';
+  room=await sha('when-dnd:'+c);connect();
+});
 }
 </script>
 </body>

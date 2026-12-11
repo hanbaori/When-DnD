@@ -1,2 +1,5 @@
 SETUP.md
+.env
+.firebase/
 firebase-debug.log
+*.log

@@ -1,18 +1,22 @@
 {
   "rules": {
-    ".read": true,
-    "people": {
-      "$id": {
-        ".write": true,
-        ".validate": "newData.hasChildren(['n']) && newData.child('n').isString() && newData.child('n').val().length > 0 && newData.child('n').val().length <= 30"
-      }
-    },
-    "busy": {
-      "$date": {
-        ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
-        "$id": {
-          ".write": true,
-          ".validate": "root.child('people/' + $id).exists() && newData.child('s').isString() && (newData.child('s').val() === 'no' || newData.child('s').val() === 'maybe') && (!newData.child('w').exists() || (newData.child('w').isString() && newData.child('w').val().length <= 80))"
+    "rooms": {
+      "$room": {
+        ".read": "root.child('config/room').val() === $room",
+        "people": {
+          "$id": {
+            ".write": "root.child('config/room').val() === $room",
+            ".validate": "newData.hasChildren(['n']) && newData.child('n').isString() && newData.child('n').val().length > 0 && newData.child('n').val().length <= 30"
+          }
+        },
+        "busy": {
+          "$date": {
+            ".validate": "$date.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+            "$id": {
+              ".write": "root.child('config/room').val() === $room",
+              ".validate": "root.child('rooms/' + $room + '/people/' + $id).exists() && newData.child('s').isString() && (newData.child('s').val() === 'no' || newData.child('s').val() === 'maybe') && (!newData.child('w').exists() || (newData.child('w').isString() && newData.child('w').val().length <= 80))"
+            }
+          }
         }
       }
     }
