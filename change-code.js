@@ -8,12 +8,18 @@ const { spawnSync } = require('child_process');
 
 const PROJECT = 'when-dnd';
 const ENV = path.join(__dirname, '.env');
-const WORDS = ['kobold', 'goblin', 'dragon', 'owlbear', 'mimic', 'beholder', 'lich', 'tarrasque', 'gnoll', 'wyvern'];
+const WORDS = ['kobold', 'goblin', 'dragon', 'owlbear', 'mimic', 'beholder', 'lich', 'tarrasque', 'gnoll', 'wyvern',
+  'orc', 'troll', 'ogre', 'hydra', 'griffon', 'basilisk', 'wraith', 'ghoul', 'zombie', 'vampire',
+  'paladin', 'wizard', 'rogue', 'bard', 'druid', 'ranger', 'cleric', 'monk', 'warlock', 'sorcerer',
+  'fighter', 'barbarian', 'dagger', 'longsword', 'crossbow', 'shield', 'potion', 'scroll', 'amulet', 'tavern',
+  'dungeon', 'portal', 'goblet', 'lantern', 'torch', 'rune', 'crypt', 'tower', 'castle', 'forest',
+  'swamp', 'cavern', 'fireball', 'initiative', 'critical', 'nat', 'saving', 'throw', 'spell', 'familiar',
+  'golem', 'kraken', 'phoenix', 'unicorn'];
 
 const hash = code => crypto.createHash('sha256').update('when-dnd:' + code).digest('hex');
 const randomCode = () => {
   const w = () => WORDS[crypto.randomInt(WORDS.length)];
-  return w() + '-' + crypto.randomInt(1000, 10000) + '-' + w();
+  return [w(), w(), w(), w(), crypto.randomInt(100, 1000)].join('-');
 };
 
 function firebase(args) {
@@ -28,7 +34,7 @@ const get = p => JSON.parse(firebase(['database:get', p]) || 'null');
 function main() {
   const arg = process.argv.slice(2).join(' ').trim().toLowerCase();
   const code = arg || randomCode();
-  if (code.length < 6) throw new Error('Код закороткий: треба щонайменше 6 символів.');
+  if (code.length < 16) throw new Error('Код закороткий: треба щонайменше 16 символів, щоб його не можна було підібрати перебором. Запусти без аргументу, і скрипт придумає надійний код.');
 
   const oldRoom = get('/config/room');
   const newRoom = hash(code);

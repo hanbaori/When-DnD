@@ -3,95 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Хто коли вільний</title>
-<meta name="description" content="Спільний календар зайнятості для компанії друзів. Кожен обирає себе, відмічає дні, коли зайнятий, і пише причину. Дні місяця зафарбовані зеленим, жовтим, помаранчевим або червоним залежно від того, скільки людей зайняті. Схоже на спільний планувальник зустрічей або календар доступності.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#141518);--card:light-dark(#fff,#1d1f23);--ink:light-dark(#17181b,#eceae5);--mute:light-dark(#6a6c72,#9a9ca3);--line:light-dark(#e2e0db,#2c2f35);--band:light-dark(#17181b,#0b0c0e);--g:#2fb36b;--y:#f5c542;--r:#e5484d;--past:light-dark(#d9d8d4,#2a2c31)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<title>When DnD — хто коли вільний</title>
+<meta name="description" content="Спільний календар для компанії друзів: кожен відмічає, коли він вільний, «посмотрім» або не може, і всі бачать, у які дні можна зібратися.">
+<meta name="theme-color" content="#17181b">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/rubik-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://when-dnd-default-rtdb.europe-west1.firebasedatabase.app">
+<link rel="stylesheet" href="app.css">
+<script src="app.js" defer></script>
 </head>
 <body>
-<style>
-header{background:var(--band);color:#fff;padding:22px 16px 18px}
-.wrap{max-width:1240px;margin:0 auto}
-header h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:700}
-header p{margin:8px 0 0;color:#b9bbc1;max-width:60ch}
-.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:14px;color:#d6d7db}
-.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
-</style>
-<header><div class="wrap">
+<header inert><div class="wrap">
 <h1>Хто коли вільний</h1>
 <p>Обери себе, натисни на день і відміть, чи зможеш. Колір дня показує найгірший варіант серед усіх.</p>
-<div class="legend"><span><i style="background:var(--g)"></i>усі вільні</span><span><i style="background:var(--y)"></i>хтось «посмотрім»</span><span><i style="background:var(--r)"></i>хтось не може</span><span><i style="background:var(--past)"></i>минулі дні</span></div>
+<div class="legend"><span><i class="g"></i>усі вільні</span><span><i class="y"></i>хтось «посмотрім»</span><span><i class="r"></i>хтось не може</span><span><i class="p"></i>минулі дні</span></div>
 </div></header>
 
-<style>
-main{max-width:1240px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:18px}
-@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
-.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.bar h2{margin:0;font-size:26px;flex:1}
-.nav{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:20px}
-.todayb{height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer}
-#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.wd{font-size:13px;color:var(--mute);text-align:center;padding-bottom:2px}
-.day{position:relative;min-height:84px;border:0;border-radius:12px;padding:7px 8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;color:#15161a;outline-offset:2px}
-.day b{font-size:18px;font-weight:700}
-.day span{font-size:12px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-.day em{display:none;font-style:normal;font-size:12px;font-weight:500}
-.l0{background:var(--g)}.l1{background:var(--y)}.l2{background:var(--r);color:#fff}
-.day .n{font-style:normal}.day .n::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;border:1.5px solid currentColor}
-.day .no::before{background:var(--r)}.day .mb::before{background:var(--y)}
-.day.past{background:var(--past);color:var(--mute)}
-.today b{text-decoration:underline;text-underline-offset:3px}
-.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
-.day:focus-visible{outline:3px solid var(--ink)}
-@media(max-width:600px){.day{min-height:54px;padding:5px;align-items:center;justify-content:center;text-align:center}.day b{font-size:16px}.day span{display:none}.day em{display:block}}
-</style>
-<main>
-<section>
+<main inert>
+<section aria-labelledby="month">
 <div class="bar"><button class="nav" id="prev" aria-label="Попередній місяць">‹</button><h2 id="month"></h2><button class="todayb" id="now">Сьогодні</button><button class="nav" id="next" aria-label="Наступний місяць">›</button></div>
 <div id="grid"></div>
 </section>
 
-<style>
-aside{display:grid;gap:14px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.box h3{margin:0 0 4px;font-size:20px}
-.stat{display:inline-block;margin:6px 0 10px;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:500;color:#15161a}
-.stat.l2{color:#fff}
-.grp{margin:10px 0 2px;font-size:13px;color:var(--mute)}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
-.seg button{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;font-weight:500}
-.seg button[aria-pressed=true]{color:#15161a;border-color:var(--ink)}
-.seg .sf[aria-pressed=true]{background:var(--g)}.seg .sm[aria-pressed=true]{background:var(--y)}.seg .sn[aria-pressed=true]{background:var(--r);color:#fff}
-ul{margin:0;padding:0;list-style:none}
-#blist li{padding:8px 0;border-top:1px solid var(--line)}
-#blist li span{color:var(--mute)}
-.free{font-size:14px;color:var(--mute);margin-top:8px}
-label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
-select,input[type=text]{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
-.row{display:flex;gap:8px;margin-top:10px}
-.btn{height:46px;padding:0 16px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer;flex:none}
-.btn:disabled{opacity:.4;cursor:default}
-.tog{display:flex;align-items:center;gap:10px;margin:12px 0 0;color:var(--ink);font-size:16px;cursor:pointer}
-.tog input{width:22px;height:22px;accent-color:var(--r)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
-.chip.warn{background:var(--r);color:#fff;border-color:var(--r)}
-.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
-#note{font-size:14px;min-height:20px;margin:0}
-#gate{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:16px}
-#gate[hidden]{display:none}
-#gate form{width:min(100%,380px)}
-#gate h2{margin:0 0 6px;font-size:26px}
-#gerr{color:var(--r);min-height:20px}
-</style>
 <aside>
 <div class="box">
 <label for="me">Я —</label>
@@ -106,7 +42,7 @@ select,input[type=text]{width:100%;height:46px;border-radius:12px;border:1px sol
 <p class="free" id="flist"></p>
 <div id="meform" hidden>
 <div class="seg" id="meseg"><button class="sf" data-s="free" aria-pressed="false">Вільний</button><button class="sm" data-s="maybe" aria-pressed="false">Посмотрім</button><button class="sn" data-s="no" aria-pressed="false">Не можу</button></div>
-<div class="row"><input type="text" id="why" placeholder="Чому? (робота, пари, поїздка…)" maxlength="80"><button class="btn" id="saveb">Зберегти</button></div>
+<div class="row"><input type="text" id="why" placeholder="Чому? (робота, пари, поїздка…)" maxlength="80" aria-label="Причина"><button class="btn" id="saveb">Зберегти</button></div>
 </div>
 </div>
 
@@ -114,178 +50,26 @@ select,input[type=text]{width:100%;height:46px;border-radius:12px;border:1px sol
 <h3>Швидке відмічання</h3>
 <label class="tog"><input type="checkbox" id="quick"> Клік по дню ставить мені статус:</label>
 <div class="seg" id="qseg"><button class="sf" data-s="free" aria-pressed="false">Вільний</button><button class="sm" data-s="maybe" aria-pressed="false">Посмотрім</button><button class="sn" data-s="no" aria-pressed="true">Не можу</button></div>
-<input type="text" id="qwhy" placeholder="Причина для всіх відмічених днів" maxlength="80" style="margin-top:10px">
+<input type="text" id="qwhy" placeholder="Причина для всіх відмічених днів" maxlength="80" aria-label="Причина для всіх відмічених днів">
 <p class="hint">Зручно, щоб відмітити одразу кілька днів.</p>
 </div>
 
 <div class="box">
 <h3>Компанія</h3>
 <div class="chips" id="chips"></div>
-<div class="row"><input type="text" id="newp" placeholder="Ім'я друга" maxlength="30"><button class="btn" id="addb">Додати</button></div>
-<p class="hint">Натисни на ім'я двічі, щоб прибрати людину разом з її відмітками.</p>
+<div class="row"><input type="text" id="newp" placeholder="Ім'я друга" maxlength="30" aria-label="Ім'я друга"><button class="btn" id="addb">Додати</button></div>
+<p class="hint">Натисни на ім'я двічі, щоб прибрати людину разом з її відмітками. Клік деінде скасовує.</p>
 </div>
 <p id="note" role="status"></p>
 </aside>
 </main>
 
-<div id="gate" hidden><form class="box" id="gform">
-<h2>When DnD</h2>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gtitle"><form class="box" id="gform">
+<h2 id="gtitle">When DnD</h2>
 <label for="code">Код компанії</label>
-<div class="row"><input type="text" id="code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="gbtn">Увійти</button></div>
+<div class="row"><input type="text" id="code" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="btn" id="gbtn">Увійти</button></div>
 <p class="hint" id="gerr" role="status"></p>
 </form></div>
-
-<script>
-const FIREBASE_CONFIG={
-  apiKey:"AIzaSyA88xJx9wf1auK79tBdOXw7J-uJvw96KG8", // так треба
-  authDomain:"when-dnd.firebaseapp.com",
-  databaseURL:"https://when-dnd-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId:"when-dnd",
-  appId:"1:652706291126:web:fa87e72ff8258fd5beb517"
-};
-</script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script>
-{
-const $=s=>document.querySelector(s);
-let P={},B={};
-const MON=['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
-const MONG=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
-const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
-const WDF=['понеділок','вівторок','середа','четвер','пʼятниця','субота','неділя'];
-const pad=n=>String(n).padStart(2,'0');
-const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let today;const setToday=()=>{today=new Date();today.setHours(0,0,0,0)};setToday();
-let sel=key(today);
-const h=location.hash.match(/^#d-(\d{4}-\d{2}-\d{2})$/);if(h)sel=h[1];
-let view=parse(sel);view.setDate(1);
-let me=null;try{me=localStorage.getItem('fcal-me-id')}catch(e){}
-let room=null;try{room=localStorage.getItem('wdnd-room')}catch(e){}
-let armed=null,meS='free',qS='no',db=null,sub=null;
-const ref=p=>db.ref('rooms/'+room+(p?'/'+p:''));
-
-const ids=()=>Object.keys(P).sort((a,b)=>P[a].n.localeCompare(P[b].n,'uk'));
-const nm=id=>P[id]?P[id].n:'';
-const marks=k=>{const b=B[k]||{};return ids().filter(id=>b[id]).map(id=>({id,p:nm(id),s:b[id].s==='maybe'?'maybe':'no',w:b[id].w||''}))};
-const level=ms=>ms.some(x=>x.s==='no')?2:ms.length?1:0;
-const note=t=>{$('#note').textContent=t};
-const press=(box,v)=>{for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.s===v)};
-
-function drawCal(){
-  $('#month').textContent=MON[view.getMonth()]+' '+view.getFullYear();
-  const y=view.getFullYear(),m=view.getMonth();
-  const first=(view.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),tk=key(today);
-  let out=WD.map(w=>'<div class="wd">'+w+'</div>').join('')+'<div></div>'.repeat(first);
-  for(let d=1;d<=days;d++){
-    const dt=new Date(y,m,d),k=key(dt),ms=marks(k),lv=level(ms);
-    const no=ms.filter(x=>x.s==='no').length,mb=ms.length-no;
-    out+='<button class="day l'+lv+(k===sel?' sel':'')+(dt<today?' past':'')+(k===tk?' today':'')+'" data-k="'+k+'" aria-label="'+d+' '+MONG[m]+': не можуть '+no+', посмотрім '+mb+'"><b>'+d+'</b><span>'+ms.map(x=>'<i class="n '+(x.s==='no'?'no':'mb')+'"></i>'+esc(x.p)).join(', ')+'</span><em>'+(no?'✕'+no+' ':'')+(mb?'?'+mb:'')+'</em></button>';
-  }
-  $('#grid').innerHTML=out;
-}
-
-function drawDay(){
-  const dt=parse(sel),ms=marks(sel),lv=level(ms),all=ids().length;
-  $('#dtitle').textContent=dt.getDate()+' '+MONG[dt.getMonth()]+', '+WDF[(dt.getDay()+6)%7];
-  const no=ms.filter(x=>x.s==='no'),mb=ms.filter(x=>x.s==='maybe');
-  const e=$('#dstat');
-  e.textContent=!all?'Додай людей у компанію':no.length?'Не можуть: '+no.length+' з '+all:mb.length?'Під питанням: '+mb.length:'Усі вільні';
-  e.className='stat l'+lv;
-  const li=x=>'<li><b>'+esc(x.p)+'</b>'+(x.w?' <span>— '+esc(x.w)+'</span>':'')+'</li>';
-  $('#blist').innerHTML=(no.length?'<p class="grp">Не можуть</p>'+no.map(li).join(''):'')+(mb.length?'<p class="grp">Посмотрім</p>'+mb.map(li).join(''):'');
-  const fr=ids().filter(id=>!ms.some(x=>x.id===id)).map(nm);
-  $('#flist').textContent=ms.length&&fr.length?'Вільні: '+fr.join(', '):'';
-  $('#meform').hidden=!me;
-  if(me){const mine=(B[sel]||{})[me];meS=mine?(mine.s==='maybe'?'maybe':'no'):'free';press($('#meseg'),meS);if(document.activeElement!==$('#why'))$('#why').value=mine?mine.w||'':''}
-}
-
-function drawPeople(){
-  $('#me').innerHTML='<option value="">— обери себе —</option>'+ids().map(id=>'<option value="'+esc(id)+'"'+(id===me?' selected':'')+'>'+esc(nm(id))+'</option>').join('');
-  $('#pickhint').hidden=!!me;
-  $('#chips').innerHTML=ids().map(id=>'<button class="chip'+(armed===id?' warn':'')+'" data-p="'+esc(id)+'">'+(armed===id?'Прибрати '+esc(nm(id))+'?':esc(nm(id)))+'</button>').join('');
-}
-
-function drawAll(){if(me&&!P[me])me=null;drawCal();drawDay();drawPeople()}
-
-const fail=e=>note('Не вдалося зберегти: '+(e&&e.message||e));
-function setMark(k,s,w){
-  if(!db){note('Немає звʼязку з базою.');return}
-  const r=ref('busy/'+k+'/'+me);
-  (s==='free'?r.remove():r.set({s,w:(w||'').trim().slice(0,80)})).then(()=>note('Збережено')).catch(fail);
-}
-
-function go(k){sel=k;try{history.replaceState(null,'','#d-'+k)}catch(e){}const d=parse(k);if(d.getMonth()!==view.getMonth()||d.getFullYear()!==view.getFullYear()){view=d;view.setDate(1)}drawCal();drawDay()}
-
-$('#grid').addEventListener('click',e=>{
-  const b=e.target.closest('.day');if(!b)return;
-  const k=b.dataset.k;
-  if($('#quick').checked){
-    if(!me){note('Спершу обери себе зверху.');return}
-    const cur=(B[k]||{})[me],curS=cur?(cur.s==='maybe'?'maybe':'no'):'free';
-    sel=k;setMark(k,curS===qS?'free':qS,$('#qwhy').value);return;
-  }
-  go(k);
-});
-$('#meseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meS=b.dataset.s;press($('#meseg'),meS);if(meS!=='free')$('#why').focus()});
-$('#qseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;qS=b.dataset.s;press($('#qseg'),qS);$('#quick').checked=true});
-$('#prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);drawCal()};
-$('#next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);drawCal()};
-$('#now').onclick=()=>go(key(today));
-$('#me').onchange=e=>{me=e.target.value||null;try{me?localStorage.setItem('fcal-me-id',me):localStorage.removeItem('fcal-me-id')}catch(_){}drawAll()};
-$('#saveb').onclick=()=>{setMark(sel,meS,$('#why').value);$('#why').blur()};
-$('#why').addEventListener('keydown',e=>{if(e.key==='Enter')$('#saveb').click()});
-$('#addb').onclick=()=>{
-  const n=$('#newp').value.trim().slice(0,30);if(!n||!db)return;
-  if(ids().some(id=>nm(id).toLowerCase()===n.toLowerCase())){note('Таке імʼя вже є.');return}
-  ref('people').push({n}).then(()=>{$('#newp').value='';note('Додано')}).catch(fail);
-};
-$('#newp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addb').click()});
-$('#chips').addEventListener('click',e=>{
-  const c=e.target.closest('.chip');if(!c)return;const id=c.dataset.p;
-  if(armed!==id){armed=id;drawPeople();return}
-  armed=null;const up={['people/'+id]:null};
-  for(const k of Object.keys(B))if(B[k][id])up['busy/'+k+'/'+id]=null;
-  ref().update(up).then(()=>note('Прибрано')).catch(fail);
-});
-document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key==='ArrowLeft')$('#prev').click();if(e.key==='ArrowRight')$('#next').click()});
-
-const midnight=()=>{const n=new Date();const t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,5);setTimeout(()=>{const old=key(today);setToday();if(sel===old)sel=key(today);drawAll();midnight()},t-n)};
-midnight();
-drawAll();
-
-try{
-  if(FIREBASE_CONFIG.apiKey.startsWith('ВСТАВ'))throw new Error('не вставлено конфіг Firebase');
-  firebase.initializeApp(FIREBASE_CONFIG);
-  db=firebase.database();
-  room?connect():gate('');
-}catch(e){note('Календар не підключений до бази: '+e.message+'. Дивись README.')}
-
-function gate(msg){$('#gerr').textContent=msg;$('#gbtn').disabled=false;$('#gate').hidden=false;$('#code').focus()}
-function connect(){
-  if(sub)sub.off();
-  note('Завантажую…');
-  sub=ref();
-  sub.on('value',snap=>{
-    try{localStorage.setItem('wdnd-room',room)}catch(e){}
-    $('#gate').hidden=true;
-    const v=snap.val()||{};P=v.people||{};B=v.busy||{};drawAll();if($('#note').textContent==='Завантажую…')note('');
-  },e=>{
-    sub=null;room=null;P={};B={};drawAll();note('');
-    try{localStorage.removeItem('wdnd-room')}catch(_){}
-    gate(/permission/i.test(e.code||e.message)?'Невірний код.':'Немає доступу до бази: '+e.message);
-  });
-}
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-$('#gform').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const c=$('#code').value.trim().toLowerCase();if(!c||!db)return;
-  $('#gbtn').disabled=true;$('#gerr').textContent='Перевіряю…';
-  room=await sha('when-dnd:'+c);connect();
-});
-}
-</script>
+<noscript><p class="nojs">Для календаря потрібен увімкнений JavaScript.</p></noscript>
 </body>
 </html>
