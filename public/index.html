@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>When DnD — хто коли вільний</title>
 <meta name="description" content="Спільний календар для компанії друзів: кожен відмічає, коли він вільний, «посмотрім» або не може, і всі бачать, у які дні можна зібратися.">
 <meta name="theme-color" content="#17181b">
@@ -18,51 +18,64 @@
 <body>
 <header inert><div class="wrap">
 <h1>Хто коли вільний</h1>
-<p>Обери себе, натисни на день і відміть, чи зможеш. Колір дня показує найгірший варіант серед усіх.</p>
-<div class="legend"><span><i class="g"></i>усі вільні</span><span><i class="y"></i>хтось «посмотрім»</span><span><i class="r"></i>хтось не може</span><span><i class="p"></i>минулі дні</span></div>
+<p>Натисни на день, щоб побачити, хто може, і відмітити себе.</p>
+<div class="legend"><span><i class="g"></i>усі вільні</span><span><i class="y"></i>хтось «посмотрім»</span><span><i class="r"></i>хтось не може</span><span><i class="me"></i>ти відмітився</span></div>
 </div></header>
 
 <main inert>
-<section aria-labelledby="month">
-<div class="bar"><button class="nav" id="prev" aria-label="Попередній місяць">‹</button><h2 id="month"></h2><button class="todayb" id="now">Сьогодні</button><button class="nav" id="next" aria-label="Наступний місяць">›</button></div>
+<section class="cal" aria-labelledby="month">
+<div class="box mebox" id="mebox">
+<div id="mebar" hidden><span>Ти: <b id="mename"></b></span><button class="link" id="chg">Змінити</button></div>
+<div id="chooser" hidden>
+<h2 class="h3">Хто ти?</h2>
+<p class="hint">Обери своє ім'я — сайт запам'ятає його на цьому пристрої.</p>
+<div class="chips" id="pick"></div>
+<form class="row" id="selfform"><input type="text" id="selfname" placeholder="Мене немає — введи своє ім'я" maxlength="30" aria-label="Твоє ім'я" autocomplete="off"><button class="btn">Це я</button></form>
+</div>
+</div>
+
+<div class="bar">
+<button class="nav" id="prev" aria-label="Попередній місяць">‹</button>
+<h2 id="month"></h2>
+<button class="nav" id="next" aria-label="Наступний місяць">›</button>
+<button class="todayb" id="now">Сьогодні</button>
+</div>
+
+<div class="multibar" id="multibar" hidden>
+<p><b>Кілька днів:</b> тапай дні, щоб поставити</p>
+<div class="seg seg-sm" id="mseg"><button class="sn" data-s="no" aria-pressed="true">Не можу</button><button class="sm" data-s="maybe" aria-pressed="false">Посмотрім</button><button class="sf" data-s="free" aria-pressed="false">Вільний</button></div>
+<button class="btn" id="mdone">Готово</button>
+</div>
+
 <div id="grid"></div>
+<button class="ghost" id="multi">Відмітити кілька днів одразу</button>
 </section>
 
 <aside>
-<div class="box">
-<label for="me">Я —</label>
-<select id="me"></select>
-<p class="hint" id="pickhint">Обери своє ім'я, щоб відмічати дні.</p>
-</div>
-
-<div class="box" id="daybox">
-<h3 id="dtitle"></h3>
+<div class="sheet-bg" id="sheetbg" hidden></div>
+<div class="box sheet" id="daybox" role="region" aria-labelledby="dtitle">
+<div class="sheet-head"><h2 class="h3" id="dtitle" tabindex="-1"></h2><button class="x" id="sheetx" aria-label="Закрити">✕</button></div>
 <span class="stat" id="dstat"></span>
 <ul id="blist"></ul>
 <p class="free" id="flist"></p>
-<div id="meform" hidden>
+<div class="mine">
+<p class="grp">Мій статус на цей день</p>
 <div class="seg" id="meseg"><button class="sf" data-s="free" aria-pressed="false">Вільний</button><button class="sm" data-s="maybe" aria-pressed="false">Посмотрім</button><button class="sn" data-s="no" aria-pressed="false">Не можу</button></div>
-<div class="row"><input type="text" id="why" placeholder="Чому? (робота, пари, поїздка…)" maxlength="80" aria-label="Причина"><button class="btn" id="saveb">Зберегти</button></div>
+<input type="text" id="why" placeholder="Причина (необовʼязково): робота, пари, поїздка…" maxlength="80" aria-label="Причина" autocomplete="off" hidden>
+<button class="btn wide" id="pickme" hidden>Спершу обери, хто ти</button>
 </div>
 </div>
 
-<div class="box">
-<h3>Швидке відмічання</h3>
-<label class="tog"><input type="checkbox" id="quick"> Клік по дню ставить мені статус:</label>
-<div class="seg" id="qseg"><button class="sf" data-s="free" aria-pressed="false">Вільний</button><button class="sm" data-s="maybe" aria-pressed="false">Посмотрім</button><button class="sn" data-s="no" aria-pressed="true">Не можу</button></div>
-<input type="text" id="qwhy" placeholder="Причина для всіх відмічених днів" maxlength="80" aria-label="Причина для всіх відмічених днів">
-<p class="hint">Зручно, щоб відмітити одразу кілька днів.</p>
-</div>
-
-<div class="box">
-<h3>Компанія</h3>
+<details class="box" id="company">
+<summary><span class="h3">Компанія</span> <span class="count" id="ccount"></span></summary>
 <div class="chips" id="chips"></div>
-<div class="row"><input type="text" id="newp" placeholder="Ім'я друга" maxlength="30" aria-label="Ім'я друга"><button class="btn" id="addb">Додати</button></div>
-<p class="hint">Натисни на ім'я двічі, щоб прибрати людину разом з її відмітками. Клік деінде скасовує.</p>
-</div>
-<p id="note" role="status"></p>
+<form class="row" id="addform"><input type="text" id="newp" placeholder="Ім'я друга" maxlength="30" aria-label="Ім'я друга" autocomplete="off"><button class="btn">Додати</button></form>
+<p class="hint">Щоб прибрати людину разом з її відмітками, натисни на ім'я двічі. Клік деінде скасовує.</p>
+</details>
 </aside>
 </main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gtitle"><form class="box" id="gform">
 <h2 id="gtitle">When DnD</h2>

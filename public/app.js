@@ -24,14 +24,22 @@ const h = location.hash.match(/^#d-(\d{4}-\d{2}-\d{2})$/); if (h) sel = h[1];
 let view = parse(sel); view.setDate(1);
 let me = store.get('fcal-me-id');
 let room = store.get('wdnd-room');
-let armed = null, meS = 'free', qS = 'no', es = null, pruned = false, retry = null;
+let lost = false, armed = null, es = null, pruned = false, retry = null, choosing = false, multi = false, mS = 'no', toastT = null;
+const narrow = matchMedia('(max-width: 899px)');
 
 const url = p => DB + '/rooms/' + room + (p ? '/' + p : '') + '.json';
 const ids = () => Object.keys(P).filter(id => P[id] && typeof P[id].n === 'string').sort((a, b) => P[a].n.localeCompare(P[b].n, 'uk'));
 const nm = id => P[id] ? P[id].n : '';
 const marks = k => { const b = B[k] || {}; return ids().filter(id => b[id]).map(id => ({ id, p: nm(id), s: b[id].s === 'maybe' ? 'maybe' : 'no', w: b[id].w || '' })); };
 const level = ms => ms.some(x => x.s === 'no') ? 2 : ms.length ? 1 : 0;
-const note = t => { $('#note').textContent = t; };
+const note = t => {
+  const el = $('#toast');
+  clearTimeout(toastT);
+  if (!t) { el.classList.remove('on'); return; }
+  el.textContent = t; el.classList.add('on');
+  toastT = setTimeout(() => el.classList.remove('on'), t.endsWith('…') ? 15000 : 2600);
+};
+const myStatus = k => { const m = me && (B[k] || {})[me]; return m ? (m.s === 'maybe' ? 'maybe' : 'no') : 'free'; };
 const press = (box, v) => { for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.s === v); };
 
 function drawCal() {
@@ -42,9 +50,10 @@ function drawCal() {
   for (let d = 1; d <= days; d++) {
     const dt = new Date(y, m, d), k = key(dt), ms = marks(k), lv = level(ms);
     const no = ms.filter(x => x.s === 'no').length, mb = ms.length - no;
-    out += '<button class="day l' + lv + (k === sel ? ' sel' : '') + (dt < today ? ' past' : '') + (k === tk ? ' today' : '') + '" data-k="' + k + '" aria-label="' + d + ' ' + MONG[m] + ': не можуть ' + no + ', посмотрім ' + mb + '"' + (k === sel ? ' aria-current="date"' : '') + '><b>' + d + '</b><span>' + ms.map(x => '<i class="n ' + (x.s === 'no' ? 'no' : 'mb') + '"></i>' + esc(x.p)).join(', ') + '</span><em>' + (no ? '✕' + no + ' ' : '') + (mb ? '?' + mb : '') + '</em></button>';
+    out += '<button class="day l' + lv + (k === sel ? ' sel' : '') + (dt < today ? ' past' : '') + (k === tk ? ' today' : '') + (myStatus(k) !== 'free' ? ' mine' : '') + '" data-k="' + k + '" aria-label="' + d + ' ' + MONG[m] + ': не можуть ' + no + ', посмотрім ' + mb + '"' + (k === sel ? ' aria-current="date"' : '') + '><b>' + d + '</b><span>' + ms.map(x => '<i class="n ' + (x.s === 'no' ? 'no' : 'mb') + '"></i>' + esc(x.p)).join(', ') + '</span><em>' + (no ? '✕' + no + ' ' : '') + (mb ? '?' + mb : '') + '</em></button>';
   }
   $('#grid').innerHTML = out;
+  $('#grid').classList.toggle('multi', multi);
 }
 
 function drawDay() {
@@ -58,22 +67,25 @@ function drawDay() {
   $('#blist').innerHTML = (no.length ? '<li class="grp">Не можуть</li>' + no.map(li).join('') : '') + (mb.length ? '<li class="grp">Посмотрім</li>' + mb.map(li).join('') : '');
   const fr = ids().filter(id => !ms.some(x => x.id === id)).map(nm);
   $('#flist').textContent = ms.length && fr.length ? 'Вільні: ' + fr.join(', ') : '';
-  $('#meform').hidden = !me;
-  if (me) {
-    const mine = (B[sel] || {})[me];
-    meS = mine ? (mine.s === 'maybe' ? 'maybe' : 'no') : 'free';
-    press($('#meseg'), meS);
-    if (document.activeElement !== $('#why')) $('#why').value = mine ? mine.w || '' : '';
-  }
+  const st = myStatus(sel);
+  press($('#meseg'), me ? st : '');
+  $('#meseg').hidden = !me;
+  $('#pickme').hidden = !!me;
+  $('#why').hidden = !me || st === 'free';
+  if (me && document.activeElement !== $('#why')) $('#why').value = st === 'free' ? '' : ((B[sel] || {})[me].w || '');
 }
 
 function drawPeople() {
-  $('#me').innerHTML = '<option value="">— обери себе —</option>' + ids().map(id => '<option value="' + esc(id) + '"' + (id === me ? ' selected' : '') + '>' + esc(nm(id)) + '</option>').join('');
-  $('#pickhint').hidden = !!me;
-  $('#chips').innerHTML = ids().map(id => '<button class="chip' + (armed === id ? ' warn' : '') + '" data-p="' + esc(id) + '">' + (armed === id ? 'Прибрати ' + esc(nm(id)) + '?' : esc(nm(id))) + '</button>').join('');
+  const list = ids();
+  $('#mebar').hidden = !me || choosing;
+  $('#chooser').hidden = !!me && !choosing;
+  $('#mename').textContent = nm(me);
+  $('#pick').innerHTML = list.map(id => '<button class="chip" data-p="' + esc(id) + '"' + (id === me ? ' aria-pressed="true"' : '') + '>' + esc(nm(id)) + '</button>').join('');
+  $('#ccount').textContent = list.length ? '(' + list.length + ')' : '';
+  $('#chips').innerHTML = list.map(id => '<button class="chip' + (armed === id ? ' warn' : '') + '" data-p="' + esc(id) + '">' + (armed === id ? 'Прибрати ' + esc(nm(id)) + '?' : esc(nm(id))) + '</button>').join('');
 }
 
-function drawAll() { if (me && !P[me]) me = null; drawCal(); drawDay(); drawPeople(); }
+function drawAll() { if (me && room && Object.keys(P).length && !P[me]) { me = null; store.set('fcal-me-id', null); } drawCal(); drawDay(); drawPeople(); }
 
 function send(method, path, body) {
   const opt = { method };
@@ -86,10 +98,10 @@ function send(method, path, body) {
 }
 const fail = e => note('Не вдалося зберегти: ' + (e && e.message || e));
 
-function setMark(k, s, w) {
-  if (!room) return;
+function setMark(k, s, w, quiet) {
+  if (!room || !me) return Promise.resolve();
   const p = 'busy/' + k + '/' + me;
-  (s === 'free' ? send('DELETE', p) : send('PUT', p, { s, w: (w || '').trim().slice(0, 80) })).then(() => note('Збережено')).catch(fail);
+  return (s === 'free' ? send('DELETE', p) : send('PUT', p, { s, w: (w || '').trim().slice(0, 80) })).then(() => { if (!quiet) note('Збережено'); }).catch(fail);
 }
 
 function setAt(parts, val) {
@@ -148,15 +160,14 @@ async function connect(fromStore) {
   if (!r.ok) { gate('База не відповідає (' + r.status + '). Спробуй ще раз.', true); return; }
   store.set('wdnd-room', room);
   ungate();
-  note('Завантажую…');
   es = new EventSource(url());
-  es.addEventListener('put', e => { applyEvent('put', e.data); if ($('#note').textContent === 'Завантажую…' || $('#note').textContent.startsWith('Звʼязок')) note(''); prune(); });
+  es.addEventListener('put', e => { applyEvent('put', e.data); if (lost) { lost = false; note('Звʼязок відновлено'); } prune(); });
   es.addEventListener('patch', e => applyEvent('patch', e.data));
   es.addEventListener('cancel', () => connect(true));
   es.addEventListener('auth_revoked', () => connect(true));
   es.onerror = () => {
     if (!es) return;
-    note('Звʼязок втрачено, перепідключаюсь…');
+    lost = true; note('Звʼязок втрачено, перепідключаюсь…');
     if (es.readyState === EventSource.CLOSED) { es.close(); es = null; retry = setTimeout(() => connect(true), 5000); }
   };
 }
@@ -166,38 +177,94 @@ async function sha(s) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-function go(k) {
+function go(k, open) {
   sel = k;
   try { history.replaceState(null, '', '#d-' + k); } catch (e) {}
   const d = parse(k);
   if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) { view = d; view.setDate(1); }
   drawCal(); drawDay();
+  if (open) openSheet();
+}
+function openSheet() {
+  if (!narrow.matches) return;
+  $('#sheetbg').hidden = false;
+  $('#daybox').classList.add('open');
+  setTimeout(() => $('#dtitle').focus({ preventScroll: true }), 50);
+}
+function closeSheet() {
+  if (!$('#daybox').classList.contains('open')) return;
+  $('#daybox').classList.remove('open');
+  $('#sheetbg').hidden = true;
+  const b = $('.day.sel'); if (b) b.focus({ preventScroll: true });
+}
+function setMulti(on) {
+  multi = on; closeSheet();
+  $('#multibar').hidden = !on; $('#multi').hidden = on;
+  drawCal();
+  if (on) { if (!me) { askMe(); return; } $('#multibar').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+function askMe() {
+  closeSheet(); choosing = true; drawPeople();
+  $('#mebox').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  note('Спершу обери, хто ти');
+}
+function chooseMe(id) {
+  me = id; choosing = false; store.set('fcal-me-id', me); drawAll();
+  note('Привіт, ' + nm(me) + '!');
 }
 
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('.day'); if (!b) return;
   const k = b.dataset.k;
-  if ($('#quick').checked) {
-    if (!me) { note('Спершу обери себе зверху.'); return; }
-    const cur = (B[k] || {})[me], curS = cur ? (cur.s === 'maybe' ? 'maybe' : 'no') : 'free';
-    sel = k; setMark(k, curS === qS ? 'free' : qS, $('#qwhy').value); return;
+  if (multi) {
+    if (!me) { askMe(); return; }
+    const next = myStatus(k) === mS ? 'free' : mS;
+    sel = k; setMark(k, next, '', true).then(() => note(next === 'free' ? 'Прибрано відмітку' : 'Відмічено'));
+    return;
   }
-  go(k);
+  go(k, true);
 });
-$('#meseg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; meS = b.dataset.s; press($('#meseg'), meS); if (meS !== 'free') $('#why').focus(); });
-$('#qseg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; qS = b.dataset.s; press($('#qseg'), qS); $('#quick').checked = true; });
+$('#meseg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !me) return;
+  const s2 = b.dataset.s;
+  press($('#meseg'), s2);
+  $('#why').hidden = s2 === 'free';
+  setMark(sel, s2, s2 === 'free' ? '' : $('#why').value);
+});
+$('#why').addEventListener('change', () => { const st = myStatus(sel); if (st !== 'free') setMark(sel, st, $('#why').value); });
+$('#why').addEventListener('keydown', e => { if (e.key === 'Enter') $('#why').blur(); });
+$('#pickme').addEventListener('click', askMe);
+$('#sheetx').addEventListener('click', closeSheet);
+$('#sheetbg').addEventListener('click', closeSheet);
+$('#multi').addEventListener('click', () => setMulti(true));
+$('#mdone').addEventListener('click', () => setMulti(false));
+$('#mseg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mS = b.dataset.s; press($('#mseg'), mS); });
 $('#prev').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); drawCal(); });
 $('#next').addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); drawCal(); });
 $('#now').addEventListener('click', () => go(key(today)));
-$('#me').addEventListener('change', e => { me = e.target.value || null; store.set('fcal-me-id', me); drawAll(); });
-$('#saveb').addEventListener('click', () => { setMark(sel, meS, $('#why').value); $('#why').blur(); });
-$('#why').addEventListener('keydown', e => { if (e.key === 'Enter') $('#saveb').click(); });
-$('#addb').addEventListener('click', () => {
-  const n = $('#newp').value.trim().slice(0, 30); if (!n || !room) return;
-  if (ids().some(id => nm(id).toLowerCase() === n.toLowerCase())) { note('Таке імʼя вже є.'); return; }
-  send('POST', 'people', { n }).then(() => { $('#newp').value = ''; note('Додано'); }).catch(fail);
+$('#chg').addEventListener('click', () => { choosing = true; drawPeople(); });
+$('#pick').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) chooseMe(c.dataset.p); });
+const addPerson = n => {
+  n = n.trim().slice(0, 30); if (!n || !room) return Promise.reject(new Error(''));
+  const ex = ids().find(id => nm(id).toLowerCase() === n.toLowerCase());
+  if (ex) return Promise.resolve(ex);
+  return send('POST', 'people', { n }).then(r => r.name);
+};
+$('#selfform').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('#selfname').value.trim().slice(0, 30);
+  addPerson(n).then(id => {
+    $('#selfname').value = '';
+    if (!P[id]) { tree.people = tree.people || {}; tree.people[id] = { n }; P = tree.people; }
+    chooseMe(id);
+  }).catch(err => { if (err.message) fail(err); });
 });
-$('#newp').addEventListener('keydown', e => { if (e.key === 'Enter') $('#addb').click(); });
+$('#addform').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('#newp').value.trim();
+  if (n && ids().some(id => nm(id).toLowerCase() === n.toLowerCase())) { note('Таке імʼя вже є.'); return; }
+  addPerson(n).then(() => { $('#newp').value = ''; note('Додано'); }).catch(err => { if (err.message) fail(err); });
+});
 
 const disarm = () => { if (armed) { armed = null; drawPeople(); } };
 document.addEventListener('click', e => {
@@ -212,10 +279,10 @@ $('#chips').addEventListener('click', e => {
   armed = null;
   const up = { ['people/' + id]: null };
   for (const k of Object.keys(B)) if (B[k] && B[k][id]) up['busy/' + k + '/' + id] = null;
-  send('PATCH', '', up).then(() => note('Прибрано')).catch(fail);
+  send('PATCH', '', up).then(() => { if (id === me) { me = null; store.set('fcal-me-id', null); drawAll(); } note('Прибрано'); }).catch(fail);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { disarm(); return; }
+  if (e.key === 'Escape') { if (armed) disarm(); else if ($('#daybox').classList.contains('open')) closeSheet(); else if (multi) setMulti(false); return; }
   if (e.target.matches('input,select') || !$('#gate').hidden) return;
   if (e.key === 'ArrowLeft') $('#prev').click();
   if (e.key === 'ArrowRight') $('#next').click();
